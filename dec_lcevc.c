@@ -115,8 +115,9 @@ static GF_Err lcevcdec_configure_pid(GF_Filter *filter, GF_FilterPid *pid, Bool 
 	ctx->delay = p ? p->value.longsint : 0;
 	gf_filter_pid_set_property(ctx->opid, GF_PROP_PID_DELAY, NULL);
 	/* The enhanced size is in the LCEVC data, which only comes with the
-	 * packets, after the graph is resolved on these properties (AGENTS.md,
-	 * limit 6). Announce the common case, 2D upscaling by two; the first
+	 * packets, after the graph is resolved on these properties - GPAC resolves
+	 * it at configure time, before any data flows. Announce the common case,
+	 * 2D upscaling by two; the first
 	 * picture corrects it before any packet leaves if the stream differs. */
 	set_geometry(ctx, w * 2, h * 2);
 	return GF_OK;
