@@ -1,0 +1,45 @@
+{
+    "name": "liblcevc",
+    "Format": [
+        "LCEVC"
+    ],
+    "version": "1.0.0",
+    "description": "LCEVC decoder",
+    "filters": [
+        "lcevcdec"
+    ],
+    "help": "This filter decodes LCEVC (MPEG-5 Part 2) enhancement carried in H.264 or HEVC streams, decoding the base layer itself, and outputs the enhanced picture as 8-bit Y'CbCr 4:2:0.",
+    "support": [
+        "video"
+    ],
+    "sources": "https://bevara.ddns.net/sources/liblcevc.accessor",
+    "filter_source": {
+        "lcevcdec": "dec_lcevc.c"
+    },
+    "using": [
+        "mm_solver_1.0.2",
+        "mm_solver_1.0.3",
+        "mm_solver_1.0.4",
+        "mm_solver_1.0.5",
+        "mm_solver_1.0.6",
+        "mm_solver_1.0.7",
+        "mm_solver_1.0.8"
+    ],
+    "runtime": {
+        "lcevcdec": {
+            "outputs": [
+                {
+                    "property": "GF_PROP_PID_PIXFMT",
+                    "format": [
+                        "GF_PIXEL_YUV"
+                    ]
+                }
+            ]
+        }
+    },
+    "patents": {
+        "status": "licence-required",
+        "note": "LCEVC (MPEG-5 Part 2): essential patents licensed by V-Nova; LCEVCdec's BSD-3-Clause-Clear licence grants no patent licence. The H.264 and HEVC base layers carry their own pools (Via LA, Access Advance)",
+        "checked": "2026-12-08"
+    }
+}
