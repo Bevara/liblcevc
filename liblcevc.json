@@ -3,13 +3,13 @@
     "Format": [
         "LCEVC"
     ],
-    "version": "1.1.0",
+    "version": "1.1.1",
     "description": "LCEVC decoder",
     "filters": [
         "lcevcdec",
         "lcevcbase"
     ],
-    "help": "This filter decodes the LCEVC (MPEG-5 Part 2) enhancement carried in H.264 or HEVC streams, and outputs the enhanced picture as 8-bit Y'CbCr 4:2:0. The base goes to a decoder of H.264 or HEVC, to be named with it: libde265, edge264 or ffmpeg-h264. isobmff 1.0.20 or later says which videos carry LCEVC.",
+    "help": "This filter decodes the LCEVC (MPEG-5 Part 2) enhancement carried in H.264 or HEVC streams, and outputs the enhanced picture as 8-bit Y'CbCr 4:2:0. The base goes to a decoder of H.264 or HEVC, to be named with it: libde265, edge264 or ffmpeg-h264. isobmff 1.0.21 or later says which videos carry LCEVC.",
     "support": [
         "video"
     ],
@@ -49,6 +49,6 @@
         "checked": "2026-12-08"
     },
     "dependencies": {
-        "bevara:isobmff": "^1.0.20"
+        "bevara:isobmff": "^1.0.21"
     }
 }
