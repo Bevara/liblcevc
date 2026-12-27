@@ -1,0 +1,27 @@
+CMakeFiles/liblcevc_1.dir/lcevc_decode.c.o: \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/liblcevc/lcevc_decode.c \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/liblcevc/lcevc_decode.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/stddef.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/stddef.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/__stddef_header_macro.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/__stddef_ptrdiff_t.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/__stddef_size_t.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/__stddef_wchar_t.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/__stddef_null.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/__stddef_max_align_t.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/__stddef_offsetof.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/stdint.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/stdint.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/bits/alltypes.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/compat/stdlib.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/stdlib.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/features.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/alloca.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/compat/string.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/string.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/strings.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/liblcevc/include/LCEVC/extract/extract.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/lib/clang/24/include/stdbool.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/third_parties/emsdk/upstream/emscripten/cache/sysroot/include/stdbool.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/liblcevc/include/LCEVC/lcevc_dec.h \
+  /Users/jeromegorin/project/Editor/Interface/player/filters/liblcevc/include/LCEVC/api_defs.h

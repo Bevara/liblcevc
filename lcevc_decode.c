@@ -6,8 +6,9 @@
  *
  *   - each access unit is scanned for LCEVC data (SEI registered user data or
  *     LCEVC NAL units), which is removed and sent with the AU's timestamp;
- *   - the rest goes to libavcodec, whose pictures, in presentation order, are
- *     sent as base pictures with their own timestamp; LCEVCdec matches the two;
+ *   - the rest is given back to the caller, for a decoder of H.264 or HEVC, whose
+ *     pictures, in presentation order, are sent as base pictures with their own
+ *     timestamp; LCEVCdec matches the two;
  *   - output pictures are lent to LCEVCdec and come back enhanced. */
 
 #include "lcevc_decode.h"
@@ -17,8 +18,6 @@
 
 #include <LCEVC/extract/extract.h>
 #include <LCEVC/lcevc_dec.h>
-#include <libavcodec/avcodec.h>
-#include <libavutil/pixdesc.h>
 
 #define MAX_QUEUED_BASES 32
 #define MAX_OUTPUTS 4
@@ -27,45 +26,33 @@
 struct lcv_ctx {
 	LCEVC_CodecType codec;
 	LCEVC_NALFormat nal_format;
-	AVCodecContext *avctx;
-	AVPacket *pkt;
-	AVFrame *frame;
 	LCEVC_DecoderHandle dec;
 
 	uint8_t *au;
 	size_t au_alloc;
 	uint8_t *enh;
 
-	/* base pictures libavcodec gave that LCEVCdec did not take yet */
+	/* base pictures that LCEVCdec did not take yet */
 	LCEVC_PictureHandle queued[MAX_QUEUED_BASES];
 	uint64_t queued_pts[MAX_QUEUED_BASES];
 	unsigned nb_queued;
 
 	unsigned nb_outputs;  /* output pictures lent to LCEVCdec */
-	int eos;
 
 	LCEVC_PictureHandle current;  /* picture handed out by lcv_receive */
 	LCEVC_PictureLockHandle current_lock;
 	int has_current;
 };
 
-static LCEVC_ColorFormat color_format(enum AVPixelFormat fmt)
+static LCEVC_ColorFormat color_format(unsigned chroma, unsigned depth)
 {
-	switch (fmt) {
-	case AV_PIX_FMT_YUV420P: case AV_PIX_FMT_YUVJ420P: return LCEVC_I420_8;
-	case AV_PIX_FMT_YUV420P10LE: return LCEVC_I420_10_LE;
-	case AV_PIX_FMT_YUV420P12LE: return LCEVC_I420_12_LE;
-	case AV_PIX_FMT_YUV420P14LE: return LCEVC_I420_14_LE;
-	case AV_PIX_FMT_YUV420P16LE: return LCEVC_I420_16_LE;
-	case AV_PIX_FMT_YUV422P: case AV_PIX_FMT_YUVJ422P: return LCEVC_I422_8;
-	case AV_PIX_FMT_YUV422P10LE: return LCEVC_I422_10_LE;
-	case AV_PIX_FMT_YUV422P12LE: return LCEVC_I422_12_LE;
-	case AV_PIX_FMT_YUV444P: case AV_PIX_FMT_YUVJ444P: return LCEVC_I444_8;
-	case AV_PIX_FMT_YUV444P10LE: return LCEVC_I444_10_LE;
-	case AV_PIX_FMT_YUV444P12LE: return LCEVC_I444_12_LE;
-	case AV_PIX_FMT_GRAY8: return LCEVC_GRAY_8;
-	case AV_PIX_FMT_GRAY10LE: return LCEVC_GRAY_10_LE;
-	case AV_PIX_FMT_GRAY12LE: return LCEVC_GRAY_12_LE;
+	const int wide = depth > 8;
+	if (depth != 8 && depth != 10) return LCEVC_ColorFormat_Unknown;
+	switch (chroma) {
+	case 0: return wide ? LCEVC_GRAY_10_LE : LCEVC_GRAY_8;
+	case 1: return wide ? LCEVC_I420_10_LE : LCEVC_I420_8;
+	case 2: return wide ? LCEVC_I422_10_LE : LCEVC_I422_8;
+	case 3: return wide ? LCEVC_I444_10_LE : LCEVC_I444_8;
 	default: return LCEVC_ColorFormat_Unknown;
 	}
 }
@@ -95,7 +82,6 @@ static int format_layout(LCEVC_ColorFormat f, unsigned *depth, unsigned *planes,
 lcv_ctx *lcv_open(int codec, const uint8_t *dsi, size_t dsi_size)
 {
 	lcv_ctx *ctx = calloc(1, sizeof(*ctx));
-	const AVCodec *c;
 	if (!ctx) return NULL;
 
 	ctx->codec = codec == LCV_HEVC ? LCEVC_CodecType_H265 : LCEVC_CodecType_H264;
@@ -104,22 +90,8 @@ lcv_ctx *lcv_open(int codec, const uint8_t *dsi, size_t dsi_size)
 	if (dsi && codec == LCV_H264 && (dsi_size < 5 || (dsi[4] & 3) != 3)) goto fail;
 	if (dsi && codec == LCV_HEVC && (dsi_size < 22 || (dsi[21] & 3) != 3)) goto fail;
 
-	c = avcodec_find_decoder(codec == LCV_HEVC ? AV_CODEC_ID_HEVC : AV_CODEC_ID_H264);
-	if (!c) goto fail;
-	ctx->avctx = avcodec_alloc_context3(c);
-	ctx->pkt = av_packet_alloc();
-	ctx->frame = av_frame_alloc();
 	ctx->enh = malloc(MAX_ENHANCEMENT);
-	if (!ctx->avctx || !ctx->pkt || !ctx->frame || !ctx->enh) goto fail;
-	if (dsi && dsi_size) {
-		ctx->avctx->extradata = av_mallocz(dsi_size + AV_INPUT_BUFFER_PADDING_SIZE);
-		if (!ctx->avctx->extradata) goto fail;
-		memcpy(ctx->avctx->extradata, dsi, dsi_size);
-		ctx->avctx->extradata_size = (int)dsi_size;
-	}
-	ctx->avctx->thread_count = 1;
-	ctx->avctx->pkt_timebase = (AVRational){1, 1};
-	if (avcodec_open2(ctx->avctx, c, NULL) < 0) goto fail;
+	if (!ctx->enh) goto fail;
 
 	if (LCEVC_CreateDecoder(&ctx->dec, (LCEVC_AccelContextHandle){0}) != LCEVC_Success) goto fail;
 	LCEVC_ConfigureDecoderInt(ctx->dec, "threads", 1);
@@ -130,10 +102,10 @@ fail:
 	return NULL;
 }
 
-/* copy a libavcodec picture into a new LCEVCdec base picture */
-static int make_base(lcv_ctx *ctx, const AVFrame *f, LCEVC_PictureHandle *out)
+/* copy a picture into a new LCEVCdec base picture */
+static int make_base(lcv_ctx *ctx, const lcv_base *f, LCEVC_PictureHandle *out)
 {
-	LCEVC_ColorFormat fmt = color_format((enum AVPixelFormat)f->format);
+	LCEVC_ColorFormat fmt = color_format(f->chroma, f->depth);
 	LCEVC_PictureDesc desc;
 	LCEVC_PictureHandle pic;
 	LCEVC_PictureLockHandle lock;
@@ -141,7 +113,7 @@ static int make_base(lcv_ctx *ctx, const AVFrame *f, LCEVC_PictureHandle *out)
 
 	if (fmt == LCEVC_ColorFormat_Unknown || format_layout(fmt, &depth, &planes, &sx, &sy)) return -1;
 	bps = depth > 8 ? 2 : 1;
-	if (LCEVC_DefaultPictureDesc(&desc, fmt, (uint32_t)f->width, (uint32_t)f->height) != LCEVC_Success) return -1;
+	if (LCEVC_DefaultPictureDesc(&desc, fmt, f->width, f->height) != LCEVC_Success) return -1;
 	if (LCEVC_AllocPicture(ctx->dec, &desc, &pic) != LCEVC_Success) return -1;
 	if (LCEVC_LockPicture(ctx->dec, pic, LCEVC_Access_Write, &lock) != LCEVC_Success) {
 		LCEVC_FreePicture(ctx->dec, pic);
@@ -149,18 +121,18 @@ static int make_base(lcv_ctx *ctx, const AVFrame *f, LCEVC_PictureHandle *out)
 	}
 	for (p = 0; p < planes; p++) {
 		LCEVC_PicturePlaneDesc pd;
-		unsigned w = p ? ((unsigned)f->width + (1u << sx) - 1) >> sx : (unsigned)f->width;
-		unsigned h = p ? ((unsigned)f->height + (1u << sy) - 1) >> sy : (unsigned)f->height;
+		unsigned w = p ? (f->width + (1u << sx) - 1) >> sx : f->width;
+		unsigned h = p ? (f->height + (1u << sy) - 1) >> sy : f->height;
 		LCEVC_GetPictureLockPlaneDesc(ctx->dec, lock, p, &pd);
 		for (y = 0; y < h; y++)
-			memcpy(pd.firstSample + (size_t)y * pd.rowByteStride, f->data[p] + (size_t)y * f->linesize[p], (size_t)w * bps);
+			memcpy(pd.firstSample + (size_t)y * pd.rowByteStride, f->plane[p] + (size_t)y * f->stride[p], (size_t)w * bps);
 	}
 	LCEVC_UnlockPicture(ctx->dec, lock);
 	*out = pic;
 	return 0;
 }
 
-/* move pictures between the three parties until nothing moves */
+/* move pictures between the two parties until nothing moves */
 static void pump(lcv_ctx *ctx)
 {
 	LCEVC_PictureHandle h;
@@ -187,71 +159,47 @@ static void pump(lcv_ctx *ctx)
 	}
 }
 
-static int drain_base(lcv_ctx *ctx)
-{
-	for (;;) {
-		LCEVC_PictureHandle pic;
-		int r = avcodec_receive_frame(ctx->avctx, ctx->frame);
-		if (r == AVERROR(EAGAIN) || r == AVERROR_EOF) return 0;
-		if (r < 0) return r;
-		if (ctx->nb_queued == MAX_QUEUED_BASES) pump(ctx);
-		if (ctx->nb_queued == MAX_QUEUED_BASES || make_base(ctx, ctx->frame, &pic)) {
-			av_frame_unref(ctx->frame);
-			return -1;
-		}
-		ctx->queued[ctx->nb_queued] = pic;
-		ctx->queued_pts[ctx->nb_queued] = (uint64_t)ctx->frame->pts;
-		ctx->nb_queued++;
-		av_frame_unref(ctx->frame);
-		pump(ctx);
-	}
-}
-
-int lcv_send(lcv_ctx *ctx, const uint8_t *data, size_t size, uint64_t pts)
+int lcv_send(lcv_ctx *ctx, const uint8_t *data, size_t size, uint64_t pts, const uint8_t **base, size_t *base_size)
 {
 	uint32_t enh_size = 0, stripped = (uint32_t)size;
-	int r;
 
-	if (!data) {
-		if (ctx->eos) return 0;
-		ctx->eos = 1;
-		avcodec_send_packet(ctx->avctx, NULL);
-		r = drain_base(ctx);
-		pump(ctx);
-		LCEVC_SynchronizeDecoder(ctx->dec, false);
-		pump(ctx);
-		return r;
-	}
-	if (size + AV_INPUT_BUFFER_PADDING_SIZE > ctx->au_alloc) {
-		uint8_t *n = realloc(ctx->au, size + AV_INPUT_BUFFER_PADDING_SIZE);
+	if (size > ctx->au_alloc) {
+		uint8_t *n = realloc(ctx->au, size);
 		if (!n) return -1;
 		ctx->au = n;
-		ctx->au_alloc = size + AV_INPUT_BUFFER_PADDING_SIZE;
+		ctx->au_alloc = size;
 	}
 	memcpy(ctx->au, data, size);
-	memset(ctx->au + size, 0, AV_INPUT_BUFFER_PADDING_SIZE);
 
 	/* the LCEVC data leaves the AU before the base decoder sees it */
 	if (LCEVC_extractAndRemoveEnhancementFromNAL(ctx->au, (uint32_t)size, ctx->nal_format, ctx->codec, ctx->enh,
 	                                             MAX_ENHANCEMENT, &enh_size, NULL, &stripped) == 1 && enh_size) {
-		/* LCEVC_Again: only output pictures coming back make room, the
-		 * caller has to take them with lcv_receive() and send the AU again */
-		if (LCEVC_SendDecoderEnhancementData(ctx->dec, pts, ctx->enh, enh_size) == LCEVC_Again) return -2;
+		/* only output pictures coming back make room */
+		if (LCEVC_SendDecoderEnhancementData(ctx->dec, pts, ctx->enh, enh_size) == LCEVC_Again) return LCV_AGAIN;
 	}
+	*base = ctx->au;
+	*base_size = stripped;
+	return 0;
+}
 
-	ctx->pkt->data = ctx->au;
-	ctx->pkt->size = (int)stripped;
-	ctx->pkt->pts = (int64_t)pts;
-	ctx->pkt->dts = AV_NOPTS_VALUE;
-	r = avcodec_send_packet(ctx->avctx, ctx->pkt);
-	if (r == AVERROR(EAGAIN)) {
-		r = drain_base(ctx);
-		if (!r) r = avcodec_send_packet(ctx->avctx, ctx->pkt);
-	}
-	if (r < 0 && r != AVERROR_INVALIDDATA) return r;
-	r = drain_base(ctx);
+int lcv_send_base(lcv_ctx *ctx, const lcv_base *picture)
+{
+	LCEVC_PictureHandle pic;
+	if (ctx->nb_queued == MAX_QUEUED_BASES) pump(ctx);
+	if (ctx->nb_queued == MAX_QUEUED_BASES) return LCV_AGAIN;
+	if (make_base(ctx, picture, &pic)) return -1;
+	ctx->queued[ctx->nb_queued] = pic;
+	ctx->queued_pts[ctx->nb_queued] = picture->pts;
+	ctx->nb_queued++;
 	pump(ctx);
-	return r;
+	return 0;
+}
+
+void lcv_flush(lcv_ctx *ctx)
+{
+	pump(ctx);
+	LCEVC_SynchronizeDecoder(ctx->dec, false);
+	pump(ctx);
 }
 
 int lcv_receive(lcv_ctx *ctx, lcv_frame *frame)
@@ -388,9 +336,6 @@ void lcv_close(lcv_ctx *ctx)
 		/* the decoder frees what it still holds */
 		LCEVC_DestroyDecoder(ctx->dec);
 	}
-	avcodec_free_context(&ctx->avctx);
-	av_packet_free(&ctx->pkt);
-	av_frame_free(&ctx->frame);
 	free(ctx->au);
 	free(ctx->enh);
 	free(ctx);

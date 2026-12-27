@@ -13,8 +13,7 @@ SET(LIBLCEVC_SRC
 
 # liblcevc_dec_*.a: V-Nova's LCEVCdec built with LCEVCdec.patch
 # (third_parties/build_thirdparties.sh) - no threads, no SIMD, the C API and
-# CPU pipeline as static libraries. libavcodec.a / libavutil.a: an ffmpeg
-# subset with the H.264 and HEVC decoders only, for the base layer.
+# CPU pipeline as static libraries.
 # Order matters: each library before the ones it uses.
 SET(LIBLCEVC_LIBS
         ${CMAKE_CURRENT_SOURCE_DIR}/lib/liblcevc_dec_api.a
@@ -25,8 +24,6 @@ SET(LIBLCEVC_LIBS
         ${CMAKE_CURRENT_SOURCE_DIR}/lib/liblcevc_dec_enhancement.a
         ${CMAKE_CURRENT_SOURCE_DIR}/lib/liblcevc_dec_extract.a
         ${CMAKE_CURRENT_SOURCE_DIR}/lib/liblcevc_dec_common.a
-        ${CMAKE_CURRENT_SOURCE_DIR}/lib/libavcodec.a
-        ${CMAKE_CURRENT_SOURCE_DIR}/lib/libavutil.a
 )
 
 SET(LIBLCEVC_INC

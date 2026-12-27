@@ -4,15 +4,14 @@ liblcevc - LCEVC decoder accessor
 
 This accessor is a combined work:
  - its filter sources come from GPAC, Copyright (c) Telecom Paris, under LGPL-2.1-or-later, adapted by Bevara Technologies, LLC (Copyright (c) 2026 Bevara Technologies, LLC);
- - it statically links libavcodec and libavutil from FFmpeg (the H.264 and HEVC decoders only), Copyright (c) the FFmpeg developers, under LGPL-2.1-or-later;
  - it statically links LCEVCdec, Copyright (c) V-Nova International Limited 2014 - 2026, under the BSD-3-Clause-Clear licence, which remains LCEVCdec's licence within this work. LCEVCdec is built with local changes (LCEVCdec.patch in the Bevara player's third_parties), under the same licence: no thread for the API's events, and build options to link the C API and CPU pipeline into a WebAssembly module.
 
-No licence to any patent is granted. LCEVC (MPEG-5 Part 2, ISO/IEC 23094-2) is subject to essential patents held by V-Nova and others, and H.264 and HEVC, the base layers, to essential patents licensed through pools; using this accessor may require licences from their holders.
+No licence to any patent is granted. LCEVC (MPEG-5 Part 2, ISO/IEC 23094-2) is subject to essential patents held by V-Nova and others, and H.264 and HEVC, the base layers, that other accessors decode, to essential patents licensed through pools; using this accessor may require licences from their holders.
 
 The texts of these licences follow.
 
 ==============================================================================
-GNU Lesser General Public License v2.1 (GPAC, FFmpeg)
+GNU Lesser General Public License v2.1 (GPAC)
 ==============================================================================
 
 		  GNU LESSER GENERAL PUBLIC LICENSE

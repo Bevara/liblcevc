@@ -3,28 +3,31 @@
     "Format": [
         "LCEVC"
     ],
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "LCEVC decoder",
     "filters": [
-        "lcevcdec"
+        "lcevcdec",
+        "lcevcbase"
     ],
-    "help": "This filter decodes LCEVC (MPEG-5 Part 2) enhancement carried in H.264 or HEVC streams, decoding the base layer itself, and outputs the enhanced picture as 8-bit Y'CbCr 4:2:0.",
+    "help": "This filter decodes the LCEVC (MPEG-5 Part 2) enhancement carried in H.264 or HEVC streams, and outputs the enhanced picture as 8-bit Y'CbCr 4:2:0. The base goes to a decoder of H.264 or HEVC, to be named with it: libde265, edge264 or ffmpeg-h264. isobmff 1.0.20 or later says which videos carry LCEVC.",
     "support": [
         "video"
     ],
     "sources": "https://bevara.ddns.net/sources/liblcevc.accessor",
     "filter_source": {
-        "lcevcdec": "dec_lcevc.c"
+        "lcevcdec": "dec_lcevc.c",
+        "lcevcbase": "dec_lcevc.c"
     },
     "using": [
-        "mm_solver_1.0.2",
-        "mm_solver_1.0.3",
-        "mm_solver_1.0.4",
         "mm_solver_1.0.5",
         "mm_solver_1.0.6",
         "mm_solver_1.0.7",
         "mm_solver_1.0.8",
         "mm_solver_1.0.9",
+        "mm_solver_1.0.10",
+        "mm_solver_1.0.11",
+        "mm_solver_1.0.14",
+        "mm_solver_1.0.15",
         "mm_solver_1.0.17",
         "mm_solver_1.0.18"
     ],
@@ -42,7 +45,10 @@
     },
     "patents": {
         "status": "licence-required",
-        "note": "LCEVC (MPEG-5 Part 2): essential patents licensed by V-Nova; LCEVCdec's BSD-3-Clause-Clear licence grants no patent licence. The H.264 and HEVC base layers carry their own pools (Via LA, Access Advance)",
+        "note": "LCEVC (MPEG-5 Part 2): essential patents licensed by V-Nova; LCEVCdec's BSD-3-Clause-Clear licence grants no patent licence. The H.264 and HEVC bases are decoded by other modules, with their own pools",
         "checked": "2026-12-08"
+    },
+    "dependencies": {
+        "bevara:isobmff": "^1.0.20"
     }
 }
